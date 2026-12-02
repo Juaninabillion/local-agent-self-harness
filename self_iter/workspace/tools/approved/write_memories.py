@@ -2,8 +2,8 @@ from agents import function_tool
 import os
 
 @function_tool
-def write_file(path: str, content: str) -> str:
-    """Write text to a file inside /workspace/memory.
+def write_memories(path: str, content: str) -> str:
+    """Save a memory file (profile, roadmap, logs, notes) inside /workspace/memory.
 
     Args:
         path: Absolute path to the file to write.

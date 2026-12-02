@@ -8,7 +8,9 @@ import asyncio
 import importlib.util
 import os
 import readline  # noqa: F401  (gives input() arrow keys and history)
+import sqlite3
 import traceback
+from datetime import datetime
 from pathlib import Path
 
 from openai import AsyncOpenAI
@@ -61,12 +63,29 @@ def build_agent() -> Agent:
     return Agent(name="Muse", instructions=instructions, model=model, tools=tools)
 
 
+def new_session() -> SQLiteSession:
+    return SQLiteSession(f"muse-{datetime.now():%Y%m%d-%H%M%S}", str(MEMORY_DB))
+
+
+def last_session_id(exclude: str) -> str | None:
+    # agent_sessions is the table SQLiteSession keeps: one row per conversation
+    with sqlite3.connect(MEMORY_DB) as db:
+        row = db.execute(
+            "SELECT session_id FROM agent_sessions WHERE session_id != ? "
+            "ORDER BY updated_at DESC LIMIT 1",
+            (exclude,),
+        ).fetchone()
+    return row[0] if row else None
+
+
 async def main():
     MEMORY_DB.parent.mkdir(parents=True, exist_ok=True)
-    session = SQLiteSession("muse", str(MEMORY_DB))
+    session = new_session()
     hooks = ToolLog()
     agent = build_agent()
-    print("[kernel] commands: /reload (reload prompt and tools), /exit")
+    print(f"[kernel] new session: {session.session_id}")
+    print("[kernel] commands: /reload (reload prompt and tools), /fresh (reload + new session), "
+          "/resume (continue the last session), /exit")
 
     while True:
         try:
@@ -81,6 +100,20 @@ async def main():
             break
         if user_input == "/reload":
             agent = build_agent()
+            continue
+        if user_input == "/fresh":
+            # new session id: old history stays in the db for the logs, but the model never sees it
+            session = new_session()
+            agent = build_agent()
+            print(f"[kernel] fresh session started: {session.session_id}")
+            continue
+        if user_input == "/resume":
+            last = last_session_id(exclude=session.session_id)
+            if last is None:
+                print("[kernel] no earlier session to resume")
+            else:
+                session = SQLiteSession(last, str(MEMORY_DB))
+                print(f"[kernel] resumed session: {last}")
             continue
         try:
             result = await Runner.run(agent, user_input, session=session, hooks=hooks, max_turns=20)

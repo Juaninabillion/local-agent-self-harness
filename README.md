@@ -28,7 +28,8 @@ The interesting question: **how much does an agent's behavior change from scaffo
 ```
 
 - **Model:** `muse-glimmer:30b-mlx`, running in Ollama on the host. Docker on a Mac has no GPU access, so the model stays outside and the container reaches it through the proxy.
-- **Kernel** ([self_iter/agent/kernel.py](self_iter/agent/kernel.py)): a small fixed loop built on the OpenAI Agents SDK. It loads the instructions and approved tools, keeps conversation memory in SQLite, and supports `/reload` and `/exit`.
+- **Kernel** ([self_iter/agent/kernel.py](self_iter/agent/kernel.py)): a small fixed loop built on the OpenAI Agents SDK. It loads the instructions and approved tools and keeps every conversation in SQLite. Each launch starts a fresh conversation; `/resume` reopens the last one, `/fresh` starts another, `/reload` reloads the prompt and tools, `/exit` quits.
+- **Memory** ([self_iter/workspace/memory/](self_iter/workspace/memory/)): the notes Muse keeps on purpose (profile, roadmap, decision log, session summary). Chat history is short-lived; these files are what carry over between sessions.
 - **Instructions** ([self_iter/workspace/core/prompt.md](self_iter/workspace/core/prompt.md)): who Muse is, what it can and can't do, and the format for proposing a tool.
 - **Challenges** ([self_iter/workspace/challenges.md](self_iter/workspace/challenges.md)): a list of things Muse can't do yet, roughly easiest first, which guides what it builds next.
 
@@ -74,6 +75,7 @@ This repo is also a record of how I work with AI. The history is meant to be rea
 
 - I commit before each session and read `git diff` after, so anything Muse wrote is visible.
 - Approving a tool is its own commit, so the log shows what was proposed, reviewed and accepted.
+- [DEVLOG.md](DEVLOG.md) has notes from each working session: what changed and what we learned.
 - [transition.md](transition.md) holds the earlier session notes from learning the basic tool-use loop by hand with curl and Python.
 
 ## Background

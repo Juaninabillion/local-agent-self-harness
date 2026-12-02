@@ -9,7 +9,7 @@ def load_briefing() -> str:
     Returns a short briefing string for the current session.
     """
     profile_path = "/workspace/memory/profile.json"
-    roadmap_path = "/workspace/roadmap.md"
+    roadmap_path = "/workspace/memory/roadmap.md"
     bits = []
 
     try:
